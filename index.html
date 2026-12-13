@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#000000" />
+  <title>Obsidian Notes</title>
+  <link rel="manifest" href="manifest.json" />
+  <style>
+    :root {
+      --bg: #000000;
+      --card: #111114;
+      --card-hover: #18181c;
+      --border: #242429;
+      --text: #f4f4f6;
+      --muted: #8e8e98;
+      --accent: #00e5ff; /* Neon Cyan */
+      --accent-glow: rgba(0, 229, 255, 0.25);
+      --danger: #ff453a;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 20px 16px 90px;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+
+    h1 {
+      font-size: 1.6rem;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+    }
+
+    h1 span {
+      color: var(--accent);
+    }
+
+    .search-box {
+      width: 100%;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 12px 16px;
+      border-radius: 12px;
+      font-size: 0.95rem;
+      margin-bottom: 20px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .search-box:focus {
+      border-color: var(--accent);
+    }
+
+    .notes-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    .note-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: 14px;
+      padding: 16px;
+      transition: transform 0.15s ease, background 0.2s;
+      cursor: pointer;
+    }
+
+    .note-card:active {
+      transform: scale(0.98);
+      background: var(--card-hover);
+    }
+
+    .note-title {
+      font-size: 1.1rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: var(--text);
+    }
+
+    .note-body {
+      font-size: 0.9rem;
+      color: var(--muted);
+      line-height: 1.4;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      white-space: pre-wrap;
+    }
+
+    .note-date {
+      font-size: 0.75rem;
+      color: #555560;
+      margin-top: 10px;
+    }
+
+    .empty-state {
+      text-align: center;
+      color: var(--muted);
+      margin-top: 60px;
+      font-size: 0.95rem;
+    }
+
+    /* Floating Action Button */
+    .fab {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #000;
+      border: none;
+      font-size: 2rem;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 20px var(--accent-glow);
+      cursor: pointer;
+    }
+
+    /* Fullscreen Editor Modal */
+    .editor-modal {
+      position: fixed;
+      inset: 0;
+      background: var(--bg);
+      z-index: 100;
+      display: none;
+      flex-direction: column;
+      padding: 20px 16px;
+    }
+
+    .editor-modal.open {
+      display: flex;
+    }
+
+    .editor-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .btn {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 8px 16px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-save {
+      background: var(--accent);
+      color: #000;
+      border: none;
+    }
+
+    .btn-delete {
+      color: var(--danger);
+      border-color: rgba(255, 69, 58, 0.3);
+    }
+
+    .color-picker {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .color-dot {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      cursor: pointer;
+    }
+
+    .color-dot.active {
+      border-color: #fff;
+      transform: scale(1.15);
+    }
+
+    .input-title {
+      background: transparent;
+      border: none;
+      color: var(--text);
+      font-size: 1.4rem;
+      font-weight: 700;
+      outline: none;
+      margin-bottom: 12px;
+    }
+
+    .input-body {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: var(--text);
+      font-size: 1rem;
+      line-height: 1.5;
+      outline: none;
+      resize: none;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>Black<span>Notes</span></h1>
+  </header>
+
+  <input type="text" id="searchInput" class="search-box" placeholder="Search notes..." />
+
+  <div id="notesList" class="notes-grid"></div>
+
+  <button class="fab" onclick="openEditor()">+</button>
+
+  <!-- Editor View -->
+  <div id="editorModal" class="editor-modal">
+    <div class="editor-header">
+      <button class="btn" onclick="closeEditor()">Back</button>
+      <div style="display: flex; gap: 8px;">
+        <button id="deleteBtn" class="btn btn-delete" onclick="deleteNote()">Delete</button>
+        <button class="btn btn-save" onclick="saveNote()">Save</button>
+      </div>
+    </div>
+
+    <div class="color-picker" id="colorPicker">
+      <div class="color-dot active" data-color="#00e5ff" style="background: #00e5ff;"></div>
+      <div class="color-dot" data-color="#bf5af2" style="background: #bf5af2;"></div>
+      <div class="color-dot" data-color="#32d74b" style="background: #32d74b;"></div>
+      <div class="color-dot" data-color="#ff9f0a" style="background: #ff9f0a;"></div>
+      <div class="color-dot" data-color="#ff375f" style="background: #ff375f;"></div>
+    </div>
+
+    <input type="text" id="noteTitle" class="input-title" placeholder="Title..." />
+    <textarea id="noteBody" class="input-body" placeholder="Start typing..."></textarea>
+  </div>
+
+  <script>
+    let notes = JSON.parse(localStorage.getItem('black_notes_data')) || [];
+    let currentId = null;
+    let selectedColor = '#00e5ff';
+
+    const notesList = document.getElementById('notesList');
+    const searchInput = document.getElementById('searchInput');
+    const editorModal = document.getElementById('editorModal');
+    const noteTitle = document.getElementById('noteTitle');
+    const noteBody = document.getElementById('noteBody');
+    const deleteBtn = document.getElementById('deleteBtn');
+
+    // Color picker logic
+    document.querySelectorAll('.color-dot').forEach(dot => {
+      dot.addEventListener('click', () => {
+        document.querySelectorAll('.color-dot').forEach(d => d.classList.remove('active'));
+        dot.classList.add('active');
+        selectedColor = dot.dataset.color;
+      });
+    });
+
+    function renderNotes(filter = '') {
+      notesList.innerHTML = '';
+      const filtered = notes.filter(n =>
+        n.title.toLowerCase().includes(filter.toLowerCase()) ||
+        n.body.toLowerCase().includes(filter.toLowerCase())
+      );
+
+      if (filtered.length === 0) {
+        notesList.innerHTML = '<div class="empty-state">No notes yet. Tap + to create one.</div>';
+        return;
+      }
+
+      filtered.forEach(note => {
+        const card = document.createElement('div');
+        card.className = 'note-card';
+        card.style.borderLeftColor = note.color || '#00e5ff';
+        card.onclick = () => openEditor(note.id);
+        card.innerHTML = `
+          <div class="note-title">${escapeHTML(note.title || 'Untitled')}</div>
+          <div class="note-body">${escapeHTML(note.body)}</div>
+          <div class="note-date">${note.date}</div>
+        `;
+        notesList.appendChild(card);
+      });
+    }
+
+    function openEditor(id = null) {
+      currentId = id;
+      if (id) {
+        const note = notes.find(n => n.id === id);
+        noteTitle.value = note.title;
+        noteBody.value = note.body;
+        selectedColor = note.color || '#00e5ff';
+        deleteBtn.style.display = 'block';
+      } else {
+        noteTitle.value = '';
+        noteBody.value = '';
+        selectedColor = '#00e5ff';
+        deleteBtn.style.display = 'none';
+      }
+
+      document.querySelectorAll('.color-dot').forEach(d => {
+        d.classList.toggle('active', d.dataset.color === selectedColor);
+      });
+
+      editorModal.classList.add('open');
+    }
+
+    function closeEditor() {
+      editorModal.classList.remove('open');
+    }
+
+    function saveNote() {
+      const title = noteTitle.value.trim();
+      const body = noteBody.value.trim();
+      if (!title && !body) {
+        closeEditor();
+        return;
+      }
+
+      const dateStr = new Date().toLocaleDateString('en-US', {
+        month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
+      });
+
+      if (currentId) {
+        const index = notes.findIndex(n => n.id === currentId);
+        notes[index] = { ...notes[index], title, body, color: selectedColor, date: dateStr };
+      } else {
+        notes.unshift({
+          id: Date.now(),
+          title,
+          body,
+          color: selectedColor,
+          date: dateStr
+        });
+      }
+
+      localStorage.setItem('black_notes_data', JSON.stringify(notes));
+      renderNotes(searchInput.value);
+      closeEditor();
+    }
+
+    function deleteNote() {
+      if (!currentId) return;
+      notes = notes.filter(n => n.id !== currentId);
+      localStorage.setItem('black_notes_data', JSON.stringify(notes));
+      renderNotes(searchInput.value);
+      closeEditor();
+    }
+
+    function escapeHTML(str) {
+      return str.replace(/[&<>'"]/g, tag => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;'
+      }[tag]));
+    }
+
+    searchInput.addEventListener('input', (e) => renderNotes(e.target.value));
+
+    // Register Service Worker for offline mobile app support
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js');
+    }
+
+    renderNotes();
+  </script>
+</body>
+  </html>
+    
